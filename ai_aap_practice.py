@@ -5,7 +5,12 @@ import time
 
 # Define Variables
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-AAP_JOB_TEMPLATE_ID = 11
+
+template_map = {
+    "check_disk_usage": 11,
+    "check_uptime": 12,
+    "check_kernel_version": 13
+}
 OPENROUTER_MODEL = "openrouter/free"
 AAP_URL = "https://sandbox-aap-jawad-hussain-dev.apps.rm1.0a51.p1.openshiftapps.com/".rstrip("/")
 
@@ -49,7 +54,11 @@ def interpret_request(user_input):
     return json.loads(content)
 
 def launch_aap_job(action):
-    url = f"{AAP_URL}/api/controller/v2/job_templates/{AAP_JOB_TEMPLATE_ID}/launch/"
+    template_id = template_map.get(action)
+    if template_id is None:
+        raise ValueError(f"Unsupported action: {action}")
+
+    url = f"{AAP_URL}/api/controller/v2/job_templates/{template_id}/launch/"
     response = session.post(url, json={}, timeout=90)
     response.raise_for_status()
     job_id = response.json()["id"]
@@ -90,7 +99,7 @@ def main():
     user_input = input("Enter your request: ")
     action_response = interpret_request(user_input)
     action = action_response.get("action")
-    if action == "unsupported":
+    if action not in template_map:
         print("The request is unsupported.")
         return
     print(f"Identified Action: {action}")
